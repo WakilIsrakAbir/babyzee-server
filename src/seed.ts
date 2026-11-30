@@ -50,11 +50,36 @@ async function seed() {
 
   // Top-level & subcategory catalog definitions
   const topDefs = [
-    { name: "Newborn Essentials", slug: "newborn-essentials", imageUrl: "/demo/bedding-set.svg", sortOrder: 1 },
-    { name: "Boys & Girls", slug: "boys-girls", imageUrl: "/demo/baby-dress.svg", sortOrder: 2 },
-    { name: "Moms", slug: "moms", imageUrl: "/demo/baby-diaper.svg", sortOrder: 3 },
-    { name: "Accessories", slug: "accessories", imageUrl: "/demo/baby-blanket.svg", sortOrder: 4 },
-    { name: "Toys & Gifts", slug: "toys-gifts", imageUrl: "/demo/toy-car.svg", sortOrder: 5 },
+    {
+      name: "Newborn Essentials",
+      slug: "newborn-essentials",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Newborn-Essentials-315x394.jpg",
+      sortOrder: 1,
+    },
+    {
+      name: "Boys & Girls",
+      slug: "boys-girls",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2022/05/Boys-and-Girls-840x1050.webp",
+      sortOrder: 2,
+    },
+    {
+      name: "Moms",
+      slug: "moms",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Moms-2-315x394.jpg",
+      sortOrder: 3,
+    },
+    {
+      name: "Accessories",
+      slug: "accessories",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Hair-Band-3-pcs-Set-315x394.webp",
+      sortOrder: 4,
+    },
+    {
+      name: "Toys & Gifts",
+      slug: "toys-gifts",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Toys-and-Gifts-02-840x1050.jpg",
+      sortOrder: 5,
+    },
   ];
 
   const topMap = new Map<string, string>();
@@ -67,27 +92,133 @@ async function seed() {
       },
       { upsert: true, new: true }
     );
+    if (!doc.imageUrl || doc.imageUrl.startsWith("/demo/")) {
+      doc.imageUrl = def.imageUrl;
+      await doc.save();
+    }
     topMap.set(def.slug, doc._id.toString());
   }
 
   const subDefs = [
-    { parent: "newborn-essentials", name: "Combo", slug: "combo", imageUrl: "/demo/bedding-set.svg", sortOrder: 1 },
-    { parent: "newborn-essentials", name: "Swaddle & Receiving Blankets", slug: "swaddle-receiving-blankets", imageUrl: "/demo/baby-blanket.svg", sortOrder: 2 },
-    { parent: "newborn-essentials", name: "Cap Towels & Bath Towels", slug: "cap-towels-bath-towels", imageUrl: "/demo/cap-towel.svg", sortOrder: 3 },
-    { parent: "newborn-essentials", name: "Bedding & Pillow", slug: "bedding-pillow", imageUrl: "/demo/bedding-set.svg", sortOrder: 4 },
-    { parent: "newborn-essentials", name: "Mosquito Net", slug: "mosquito-net", imageUrl: "/demo/bedding-set.svg", sortOrder: 5 },
-    { parent: "newborn-essentials", name: "Blanket & Quilts", slug: "blanket-quilts", imageUrl: "/demo/baby-blanket.svg", sortOrder: 6 },
-    { parent: "newborn-essentials", name: "Disposable Baby Diaper", slug: "disposable-baby-diaper", imageUrl: "/demo/baby-diaper.svg", sortOrder: 7 },
-    { parent: "newborn-essentials", name: "Bath & Skin Care", slug: "bath-skin-care", imageUrl: "/demo/cap-towel.svg", sortOrder: 8 },
-    { parent: "newborn-essentials", name: "Feeder", slug: "feeder", imageUrl: "/demo/baby-diaper.svg", sortOrder: 9 },
-    { parent: "boys-girls", name: "Shop Boys", slug: "shop-boys", imageUrl: "/demo/baby-dress.svg", sortOrder: 1 },
-    { parent: "boys-girls", name: "Shop Girls", slug: "shop-girls", imageUrl: "/demo/cap-towel.svg", sortOrder: 2 },
-    { parent: "boys-girls", name: "Baby Dress Set", slug: "baby-dress-set", imageUrl: "/demo/baby-dress.svg", sortOrder: 3 },
-    { parent: "boys-girls", name: "Winter Wear", slug: "winter-wear", imageUrl: "/demo/baby-blanket.svg", sortOrder: 4 },
-    { parent: "moms", name: "Maternity & Nursing", slug: "maternity-nursing", imageUrl: "/demo/baby-diaper.svg", sortOrder: 1 },
-    { parent: "accessories", name: "Bibs & Napkins", slug: "bibs-napkins", imageUrl: "/demo/cap-towel.svg", sortOrder: 1 },
-    { parent: "accessories", name: "Footwear & Socks", slug: "footwear", imageUrl: "/demo/baby-blanket.svg", sortOrder: 2 },
-    { parent: "toys-gifts", name: "Musical & Light Toys", slug: "musical-light-toys", imageUrl: "/demo/toy-car.svg", sortOrder: 1 },
+    {
+      parent: "newborn-essentials",
+      name: "Combo",
+      slug: "combo",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/Newborn-840x1050.webp",
+      sortOrder: 1,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Swaddle & Receiving Blankets",
+      slug: "swaddle-receiving-blankets",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2026/08/1758360241113-630x788.webp",
+      sortOrder: 2,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Cap Towels & Bath Towels",
+      slug: "cap-towels-bath-towels",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/01-7-315x394.webp",
+      sortOrder: 3,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Bedding & Pillow",
+      slug: "bedding-pillow",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/Newborn-840x1050.webp",
+      sortOrder: 4,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Mosquito Net",
+      slug: "mosquito-net",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2026/08/file_000000002024820797aa577af8121a12-630x788.webp",
+      sortOrder: 5,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Blanket & Quilts",
+      slug: "blanket-quilts",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Christmas-Hoodie-840x1050.webp",
+      sortOrder: 6,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Disposable Baby Diaper",
+      slug: "disposable-baby-diaper",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2026/09/aiwibi-comfy-soft-diapers-m-315x394.webp",
+      sortOrder: 7,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Bath & Skin Care",
+      slug: "bath-skin-care",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2026/02/Sebamed-Baby-Care-Complete-Set-630x788.webp",
+      sortOrder: 8,
+    },
+    {
+      parent: "newborn-essentials",
+      name: "Feeder",
+      slug: "feeder",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2026/02/Kodomo-Baby-Care-Gift-Set-630x788.webp",
+      sortOrder: 9,
+    },
+    {
+      parent: "boys-girls",
+      name: "Shop Boys",
+      slug: "shop-boys",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Boys-840x1050.jpg",
+      sortOrder: 1,
+    },
+    {
+      parent: "boys-girls",
+      name: "Shop Girls",
+      slug: "shop-girls",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Girls-315x394.jpg",
+      sortOrder: 2,
+    },
+    {
+      parent: "boys-girls",
+      name: "Baby Dress Set",
+      slug: "baby-dress-set",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/Baby-Frok-840x1050.webp",
+      sortOrder: 3,
+    },
+    {
+      parent: "boys-girls",
+      name: "Winter Wear",
+      slug: "winter-wear",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Christmas-Hoodie-840x1050.webp",
+      sortOrder: 4,
+    },
+    {
+      parent: "moms",
+      name: "Maternity & Nursing",
+      slug: "maternity-nursing",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/Apple-Bear-Multi-functional-Breast-Pump-1-315x394.webp",
+      sortOrder: 1,
+    },
+    {
+      parent: "accessories",
+      name: "Bibs & Napkins",
+      slug: "bibs-napkins",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Solid-Color-Flower-Baby-Turban-Cap-01-315x394.webp",
+      sortOrder: 1,
+    },
+    {
+      parent: "accessories",
+      name: "Footwear & Socks",
+      slug: "footwear",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Footwear-and-Socks-840x1050.jpg",
+      sortOrder: 2,
+    },
+    {
+      parent: "toys-gifts",
+      name: "Musical & Light Toys",
+      slug: "musical-light-toys",
+      imageUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Toys-and-Gifts-02-840x1050.jpg",
+      sortOrder: 1,
+    },
   ];
 
   const subMap = new Map<string, string>();
@@ -107,14 +238,32 @@ async function seed() {
       },
       { upsert: true, new: true }
     );
+    if (!doc.imageUrl || doc.imageUrl.startsWith("/demo/")) {
+      doc.imageUrl = sub.imageUrl;
+      await doc.save();
+    }
     subMap.set(sub.slug, doc._id.toString());
   }
 
-  await SiteConfig.findOneAndUpdate(
+  const siteCfg = await SiteConfig.findOneAndUpdate(
     { _id: "main" },
     { $setOnInsert: { _id: "main", showOutOfStockProducts: true, media: DEFAULT_SITE_MEDIA } },
     { upsert: true, new: true }
   );
+  if (siteCfg) {
+    let mediaDirty = false;
+    const mediaRecord = siteCfg.media as unknown as Record<string, string>;
+    for (const [k, v] of Object.entries(DEFAULT_SITE_MEDIA)) {
+      if (!mediaRecord[k] || mediaRecord[k].startsWith("/demo/")) {
+        mediaRecord[k] = v;
+        mediaDirty = true;
+      }
+    }
+    if (mediaDirty) {
+      siteCfg.markModified("media");
+      await siteCfg.save();
+    }
+  }
 
   await Coupon.findOneAndUpdate(
     { code: "WELCOME10" },
@@ -138,7 +287,13 @@ async function seed() {
       tags: ["newborn", "towel", "bath", "cotton"],
       isFeatured: true,
       isDeal: true,
-      images: [{ publicId: "demo/towel", url: "/demo/cap-towel.svg", alt: "Babyzee Cap Towel" }],
+      images: [
+        {
+          publicId: "demo/towel",
+          url: "https://babyzeebd.com/wp-content/uploads/2025/10/01-7-315x394.webp",
+          alt: "Babyzee Cap Towel",
+        },
+      ],
       variants: [
         { sku: "BZ-CAP-PNK-36", color: "Pink", colorHex: "#F472B6", size: "36x36", costPrice: 95, regularPrice: 180, salePrice: 150, stock: 34 },
         { sku: "BZ-CAP-BLU-36", color: "Sky Blue", colorHex: "#38BDF8", size: "36x36", costPrice: 95, regularPrice: 180, salePrice: 150, stock: 28 },
@@ -155,7 +310,13 @@ async function seed() {
       tags: ["blanket", "winter", "combo", "newborn"],
       isFeatured: true,
       isDeal: true,
-      images: [{ publicId: "demo/blanket", url: "/demo/baby-blanket.svg", alt: "2 Piece Baby Blanket" }],
+      images: [
+        {
+          publicId: "demo/blanket",
+          url: "https://babyzeebd.com/wp-content/uploads/2025/11/Christmas-Hoodie-840x1050.webp",
+          alt: "2 Piece Baby Blanket",
+        },
+      ],
       variants: [
         { sku: "BZ-BLK-BRW-STD", color: "Caramel & Pink", colorHex: "#D97706", size: "0-12M", costPrice: 520, regularPrice: 950, salePrice: 750, stock: 18 },
         { sku: "BZ-BLK-BLU-STD", color: "Sky & Cream", colorHex: "#0EA5E9", size: "0-12M", costPrice: 520, regularPrice: 950, salePrice: 750, stock: 14 },
@@ -171,7 +332,13 @@ async function seed() {
       tags: ["bedding", "mosquito net", "newborn", "combo"],
       isFeatured: true,
       isDeal: true,
-      images: [{ publicId: "demo/bedding", url: "/demo/bedding-set.svg", alt: "Newborn Bedding Set" }],
+      images: [
+        {
+          publicId: "demo/bedding",
+          url: "https://babyzeebd.com/wp-content/uploads/2025/10/Newborn-840x1050.webp",
+          alt: "Newborn Bedding Set",
+        },
+      ],
       variants: [
         { sku: "BZ-BED-PCH-STD", color: "Peach", colorHex: "#FDA4AF", size: "Newborn", costPrice: 780, regularPrice: 1450, salePrice: 1050, stock: 16 },
         { sku: "BZ-BED-MNT-STD", color: "Mint", colorHex: "#6EE7B7", size: "Newborn", costPrice: 780, regularPrice: 1450, salePrice: 1050, stock: 12 },
@@ -187,7 +354,13 @@ async function seed() {
       tags: ["diaper", "aiwibi", "hygiene"],
       isFeatured: true,
       isDeal: true,
-      images: [{ publicId: "demo/diaper", url: "/demo/baby-diaper.svg", alt: "Aiwibi Baby Diapers" }],
+      images: [
+        {
+          publicId: "demo/diaper",
+          url: "https://babyzeebd.com/wp-content/uploads/2026/09/aiwibi-comfy-soft-diapers-m-315x394.webp",
+          alt: "Aiwibi Baby Diapers",
+        },
+      ],
       variants: [
         { sku: "AWB-TAP-M54", color: "White", colorHex: "#F1F5F9", size: "M (6-11kg)", costPrice: 1750, regularPrice: 2500, salePrice: 2150, stock: 25 },
         { sku: "AWB-TAP-NB60", color: "White", colorHex: "#F1F5F9", size: "NB (60 Pcs)", costPrice: 1760, regularPrice: 2515, salePrice: 2150, stock: 20 },
@@ -203,7 +376,13 @@ async function seed() {
       tags: ["dress", "cotton", "boys", "girls", "combo"],
       isFeatured: true,
       isDeal: true,
-      images: [{ publicId: "demo/dress", url: "/demo/baby-dress.svg", alt: "5 Set Baby Dress" }],
+      images: [
+        {
+          publicId: "demo/dress",
+          url: "https://babyzeebd.com/wp-content/uploads/2025/10/Baby-Frok-840x1050.webp",
+          alt: "5 Set Baby Dress",
+        },
+      ],
       variants: [
         { sku: "BZ-DRS-MIX-6M", color: "Multi Pastel", colorHex: "#F9A8D4", size: "0-6M", costPrice: 640, regularPrice: 1500, salePrice: 999, stock: 30 },
         { sku: "BZ-DRS-MIX-12M", color: "Multi Pastel", colorHex: "#F9A8D4", size: "6-12M", costPrice: 660, regularPrice: 1500, salePrice: 999, stock: 24 },
@@ -219,7 +398,13 @@ async function seed() {
       tags: ["toy", "car", "music", "gift"],
       isFeatured: false,
       isDeal: true,
-      images: [{ publicId: "demo/toycar", url: "/demo/toy-car.svg", alt: "3D Gear Police Car" }],
+      images: [
+        {
+          publicId: "demo/toycar",
+          url: "https://babyzeebd.com/wp-content/uploads/2025/11/Toys-and-Gifts-02-840x1050.jpg",
+          alt: "3D Gear Police Car",
+        },
+      ],
       variants: [
         { sku: "PJ-CAR-3D-01", color: "Blue & Clear", colorHex: "#2563EB", size: "1-5Y", costPrice: 520, regularPrice: 1250, salePrice: 850, stock: 15 },
       ],
@@ -240,9 +425,17 @@ async function seed() {
         ...item,
         variants: variantsWithBarcodes,
       });
-    } else if (exists.titleBn) {
-      exists.titleBn = "";
-      await exists.save();
+    } else {
+      let dirty = false;
+      if (exists.titleBn) {
+        exists.titleBn = "";
+        dirty = true;
+      }
+      if (!exists.images?.length || exists.images[0]?.url?.startsWith("/demo/")) {
+        exists.images = item.images;
+        dirty = true;
+      }
+      if (dirty) await exists.save();
     }
   }
 
