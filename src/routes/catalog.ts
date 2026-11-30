@@ -40,7 +40,7 @@ catalogRouter.get("/home", async (_req, res, next) => {
         deals,
         featured,
         totalCount,
-        whatsappNumber: process.env.WHATSAPP_NUMBER || "8801700000000",
+        whatsappNumber: process.env.WHATSAPP_NUMBER || "8801719618153",
       },
     });
   } catch (err) {
@@ -189,7 +189,7 @@ catalogRouter.get("/products/:slug", async (req, res, next) => {
       data: {
         product,
         related,
-        whatsappNumber: process.env.WHATSAPP_NUMBER || "8801700000000",
+        whatsappNumber: process.env.WHATSAPP_NUMBER || "8801719618153",
       },
     });
   } catch (err) {

@@ -266,7 +266,7 @@ ordersRouter.post("/whatsapp-intent", optionalAuth, async (req: AuthedRequest, r
       },
     });
 
-    const waNumber = process.env.WHATSAPP_NUMBER || "8801700000000";
+    const waNumber = process.env.WHATSAPP_NUMBER || "8801719618153";
     const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(rawText)}`;
 
     res.status(201).json({
