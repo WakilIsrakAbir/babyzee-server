@@ -231,6 +231,34 @@ export interface IHeroBanner {
   isActive: boolean;
 }
 
+export interface ISiteMedia {
+  headerLogoUrl: string;
+  winterDealsUrl: string;
+  babyBoySetUrl: string;
+  newbornComboUrl: string;
+  retailStoreUrl: string;
+  newArrivalsUrl: string;
+  letsPlayUrl: string;
+  seasonalLookbookUrl: string;
+}
+
+export interface ISiteConfig {
+  _id: string;
+  showOutOfStockProducts: boolean;
+  media: ISiteMedia;
+}
+
+export const DEFAULT_SITE_MEDIA: ISiteMedia = {
+  headerLogoUrl: "/logo-babyzee.svg",
+  winterDealsUrl: "/demo/baby-blanket.svg",
+  babyBoySetUrl: "/demo/baby-dress.svg",
+  newbornComboUrl: "/demo/bedding-set.svg",
+  retailStoreUrl: "/demo/baby-dress.svg",
+  newArrivalsUrl: "/demo/baby-diaper.svg",
+  letsPlayUrl: "/demo/toy-car.svg",
+  seasonalLookbookUrl: "/demo/cap-towel.svg",
+};
+
 const CounterSchema = new Schema<{ _id: string; seq: number }>(
   { _id: { type: String, required: true }, seq: { type: Number, default: 0 } },
   { versionKey: false }
@@ -483,6 +511,24 @@ const HeroBannerSchema = new Schema<IHeroBanner>(
   { timestamps: true, versionKey: false }
 );
 
+const SiteConfigSchema = new Schema<ISiteConfig>(
+  {
+    _id: { type: String, default: "main" },
+    showOutOfStockProducts: { type: Boolean, default: true },
+    media: {
+      headerLogoUrl: { type: String, default: DEFAULT_SITE_MEDIA.headerLogoUrl },
+      winterDealsUrl: { type: String, default: DEFAULT_SITE_MEDIA.winterDealsUrl },
+      babyBoySetUrl: { type: String, default: DEFAULT_SITE_MEDIA.babyBoySetUrl },
+      newbornComboUrl: { type: String, default: DEFAULT_SITE_MEDIA.newbornComboUrl },
+      retailStoreUrl: { type: String, default: DEFAULT_SITE_MEDIA.retailStoreUrl },
+      newArrivalsUrl: { type: String, default: DEFAULT_SITE_MEDIA.newArrivalsUrl },
+      letsPlayUrl: { type: String, default: DEFAULT_SITE_MEDIA.letsPlayUrl },
+      seasonalLookbookUrl: { type: String, default: DEFAULT_SITE_MEDIA.seasonalLookbookUrl },
+    },
+  },
+  { timestamps: true, versionKey: false }
+);
+
 export const Counter =
   (mongoose.models.Counter as mongoose.Model<{ _id: string; seq: number }>) ||
   mongoose.model<{ _id: string; seq: number }>("Counter", CounterSchema);
@@ -510,3 +556,6 @@ export const HeldCart =
 export const HeroBanner =
   (mongoose.models.HeroBanner as mongoose.Model<IHeroBanner>) ||
   mongoose.model<IHeroBanner>("HeroBanner", HeroBannerSchema);
+export const SiteConfig =
+  (mongoose.models.SiteConfig as mongoose.Model<ISiteConfig>) ||
+  mongoose.model<ISiteConfig>("SiteConfig", SiteConfigSchema);

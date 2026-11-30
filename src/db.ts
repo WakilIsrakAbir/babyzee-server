@@ -1,5 +1,5 @@
 import mongoose, { ClientSession } from "mongoose";
-import { Counter, Product } from "./models.js";
+import { Counter, DEFAULT_SITE_MEDIA, ISiteConfig, Product, SiteConfig } from "./models.js";
 
 export async function connectDb(uri?: string) {
   const mongoUri = uri || process.env.MONGODB_URI;
@@ -64,11 +64,44 @@ export async function nextBarcode(): Promise<string> {
   return `${body}${computeEan13CheckDigit(body)}`;
 }
 
+export function toDhakaDateKey(date: Date | string | number = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(date));
+}
+
+export function startOfDhakaDay(date: Date = new Date()): Date {
+  return new Date(`${toDhakaDateKey(date)}T00:00:00+06:00`);
+}
+
+export function getDhakaHour(date: Date | string | number): number {
+  const hr = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Dhaka",
+      hour: "numeric",
+      hour12: false,
+    }).format(new Date(date))
+  );
+  return hr === 24 ? 0 : hr;
+}
+
+export async function getSiteConfig(): Promise<ISiteConfig> {
+  const doc = await SiteConfig.findById("main").lean();
+  return {
+    _id: "main",
+    showOutOfStockProducts: doc?.showOutOfStockProducts ?? true,
+    media: {
+      ...DEFAULT_SITE_MEDIA,
+      ...(doc?.media || {}),
+    },
+  };
+}
+
 export async function nextInvoiceNo(prefix = "BZ"): Promise<string> {
-  const now = new Date();
-  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
-    now.getDate()
-  ).padStart(2, "0")}`;
+  const ymd = toDhakaDateKey().replace(/-/g, "");
   const doc = await Counter.findByIdAndUpdate(
     `invoice:${ymd}`,
     { $inc: { seq: 1 } },

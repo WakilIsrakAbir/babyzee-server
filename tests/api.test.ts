@@ -8,6 +8,7 @@ import {
   computeEan13CheckDigit,
   normalizeBdPhone,
   slugify,
+  toDhakaDateKey,
 } from "../src/db.js";
 import { buildProductsWorkbook, buildSalesWorkbook } from "../src/excel.js";
 import type { ICategory, IProduct, ISale } from "../src/models.js";
@@ -39,6 +40,7 @@ test("POS percent & flat discount + BDT rounding math", () => {
 
 test("Slugify generates clean URL slugs", () => {
   assert.equal(slugify("Cap Tawal-(36'/36')"), "cap-tawal-36-36");
+  assert.equal(toDhakaDateKey("2026-11-29T18:30:00.000Z"), "2026-11-30");
 });
 
 test("ExcelJS product & valuation workbook includes links, webp images, variants, and totals", async () => {
@@ -53,7 +55,6 @@ test("ExcelJS product & valuation workbook includes links, webp images, variants
     {
       _id: new Types.ObjectId(),
       title: "Cap Tawal-(36'/36')",
-      titleBn: "বেবি ক্যাপ টাওয়েল",
       slug: "cap-tawal-36-36",
       brand: "Babyzee",
       categoryId: catId,
@@ -91,11 +92,11 @@ test("ExcelJS product & valuation workbook includes links, webp images, variants
   const sheet2 = wb.getWorksheet("Category Valuation");
   assert.ok(sheet1);
   assert.ok(sheet2);
-  assert.equal(sheet1.getRow(2).getCell("K").value, "BZ-CAP-PNK-36");
-  assert.equal(sheet1.getRow(2).getCell("L").value, "2000000000015");
-  assert.equal(sheet1.getRow(2).getCell("V").value, 1000);
-  assert.equal(sheet1.getRow(2).getCell("W").value, 1500);
-  assert.equal(sheet1.getRow(2).getCell("X").value, 500);
+  assert.equal(sheet1.getRow(2).getCell("J").value, "BZ-CAP-PNK-36");
+  assert.equal(sheet1.getRow(2).getCell("K").value, "2000000000015");
+  assert.equal(sheet1.getRow(2).getCell("U").value, 1000);
+  assert.equal(sheet1.getRow(2).getCell("V").value, 1500);
+  assert.equal(sheet1.getRow(2).getCell("W").value, 500);
 
   const salesWb = await buildSalesWorkbook([] as ISale[]);
   assert.ok(salesWb.getWorksheet("Sales History"));

@@ -7,7 +7,7 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 import bcrypt from "bcryptjs";
 import { connectDb, nextBarcode } from "./db.js";
-import { Category, Coupon, HeroBanner, Product, User } from "./models.js";
+import { Category, Coupon, DEFAULT_SITE_MEDIA, HeroBanner, Product, SiteConfig, User } from "./models.js";
 
 async function seed() {
   await connectDb();
@@ -48,39 +48,46 @@ async function seed() {
     { upsert: true, new: true }
   );
 
-  // Top-level categories matching babyzeebd.com
+  // Top-level & subcategory catalog definitions
   const topDefs = [
-    { name: "Newborn Essentials", nameBn: "নিউবর্ন এসেনশিয়ালস", slug: "newborn-essentials", sortOrder: 1 },
-    { name: "Boys & Girls", nameBn: "বয়েজ ও গার্লস", slug: "boys-girls", sortOrder: 2 },
-    { name: "Moms", nameBn: "মায়ের যত্ন", slug: "moms", sortOrder: 3 },
-    { name: "Accessories", nameBn: "এক্সেসরিজ", slug: "accessories", sortOrder: 4 },
-    { name: "Toys & Gifts", nameBn: "খেলনা ও গিফট", slug: "toys-gifts", sortOrder: 5 },
+    { name: "Newborn Essentials", slug: "newborn-essentials", imageUrl: "/demo/bedding-set.svg", sortOrder: 1 },
+    { name: "Boys & Girls", slug: "boys-girls", imageUrl: "/demo/baby-dress.svg", sortOrder: 2 },
+    { name: "Moms", slug: "moms", imageUrl: "/demo/baby-diaper.svg", sortOrder: 3 },
+    { name: "Accessories", slug: "accessories", imageUrl: "/demo/baby-blanket.svg", sortOrder: 4 },
+    { name: "Toys & Gifts", slug: "toys-gifts", imageUrl: "/demo/toy-car.svg", sortOrder: 5 },
   ];
 
   const topMap = new Map<string, string>();
   for (const def of topDefs) {
-    const doc = await Category.findOneAndUpdate({ slug: def.slug }, def, { upsert: true, new: true });
+    const doc = await Category.findOneAndUpdate(
+      { slug: def.slug },
+      {
+        $set: { name: def.name, nameBn: "", slug: def.slug, sortOrder: def.sortOrder, isActive: true },
+        $setOnInsert: { imageUrl: def.imageUrl },
+      },
+      { upsert: true, new: true }
+    );
     topMap.set(def.slug, doc._id.toString());
   }
 
   const subDefs = [
-    { parent: "newborn-essentials", name: "Combo", nameBn: "কম্বো সেট", slug: "combo", sortOrder: 1 },
-    { parent: "newborn-essentials", name: "Swaddle & Receiving Blankets", nameBn: "সোয়াডল ও ব্লাংকেট", slug: "swaddle-receiving-blankets", sortOrder: 2 },
-    { parent: "newborn-essentials", name: "Cap Towels & Bath Towels", nameBn: "ক্যাপ টাওয়েল", slug: "cap-towels-bath-towels", sortOrder: 3 },
-    { parent: "newborn-essentials", name: "Bedding & Pillow", nameBn: "বেডিং ও বালিশ", slug: "bedding-pillow", sortOrder: 4 },
-    { parent: "newborn-essentials", name: "Mosquito Net", nameBn: "মশারি সেট", slug: "mosquito-net", sortOrder: 5 },
-    { parent: "newborn-essentials", name: "Blanket & Quilts", nameBn: "কম্বল ও কাঁথা", slug: "blanket-quilts", sortOrder: 6 },
-    { parent: "newborn-essentials", name: "Disposable Baby Diaper", nameBn: "বেবি ডায়াপার", slug: "disposable-baby-diaper", sortOrder: 7 },
-    { parent: "newborn-essentials", name: "Bath & Skin Care", nameBn: "বাথ ও স্কিন কেয়ার", slug: "bath-skin-care", sortOrder: 8 },
-    { parent: "newborn-essentials", name: "Feeder", nameBn: "ফিডার ও বোতল", slug: "feeder", sortOrder: 9 },
-    { parent: "boys-girls", name: "Shop Boys", nameBn: "বয়েজ কালেকশন", slug: "shop-boys", sortOrder: 1 },
-    { parent: "boys-girls", name: "Shop Girls", nameBn: "গার্লস কালেকশন", slug: "shop-girls", sortOrder: 2 },
-    { parent: "boys-girls", name: "Baby Dress Set", nameBn: "বেবি ড্রেস সেট", slug: "baby-dress-set", sortOrder: 3 },
-    { parent: "boys-girls", name: "Winter Wear", nameBn: "শীতের পোশাক", slug: "winter-wear", sortOrder: 4 },
-    { parent: "moms", name: "Maternity & Nursing", nameBn: "মেটার্নিটি", slug: "maternity-nursing", sortOrder: 1 },
-    { parent: "accessories", name: "Bibs & Napkins", nameBn: "বিবস ও ন্যাপকিন", slug: "bibs-napkins", sortOrder: 1 },
-    { parent: "accessories", name: "Footwear & Socks", nameBn: "জুতা ও মোজা", slug: "footwear", sortOrder: 2 },
-    { parent: "toys-gifts", name: "Musical & Light Toys", nameBn: "মিউজিক্যাল খেলনা", slug: "musical-light-toys", sortOrder: 1 },
+    { parent: "newborn-essentials", name: "Combo", slug: "combo", imageUrl: "/demo/bedding-set.svg", sortOrder: 1 },
+    { parent: "newborn-essentials", name: "Swaddle & Receiving Blankets", slug: "swaddle-receiving-blankets", imageUrl: "/demo/baby-blanket.svg", sortOrder: 2 },
+    { parent: "newborn-essentials", name: "Cap Towels & Bath Towels", slug: "cap-towels-bath-towels", imageUrl: "/demo/cap-towel.svg", sortOrder: 3 },
+    { parent: "newborn-essentials", name: "Bedding & Pillow", slug: "bedding-pillow", imageUrl: "/demo/bedding-set.svg", sortOrder: 4 },
+    { parent: "newborn-essentials", name: "Mosquito Net", slug: "mosquito-net", imageUrl: "/demo/bedding-set.svg", sortOrder: 5 },
+    { parent: "newborn-essentials", name: "Blanket & Quilts", slug: "blanket-quilts", imageUrl: "/demo/baby-blanket.svg", sortOrder: 6 },
+    { parent: "newborn-essentials", name: "Disposable Baby Diaper", slug: "disposable-baby-diaper", imageUrl: "/demo/baby-diaper.svg", sortOrder: 7 },
+    { parent: "newborn-essentials", name: "Bath & Skin Care", slug: "bath-skin-care", imageUrl: "/demo/cap-towel.svg", sortOrder: 8 },
+    { parent: "newborn-essentials", name: "Feeder", slug: "feeder", imageUrl: "/demo/baby-diaper.svg", sortOrder: 9 },
+    { parent: "boys-girls", name: "Shop Boys", slug: "shop-boys", imageUrl: "/demo/baby-dress.svg", sortOrder: 1 },
+    { parent: "boys-girls", name: "Shop Girls", slug: "shop-girls", imageUrl: "/demo/cap-towel.svg", sortOrder: 2 },
+    { parent: "boys-girls", name: "Baby Dress Set", slug: "baby-dress-set", imageUrl: "/demo/baby-dress.svg", sortOrder: 3 },
+    { parent: "boys-girls", name: "Winter Wear", slug: "winter-wear", imageUrl: "/demo/baby-blanket.svg", sortOrder: 4 },
+    { parent: "moms", name: "Maternity & Nursing", slug: "maternity-nursing", imageUrl: "/demo/baby-diaper.svg", sortOrder: 1 },
+    { parent: "accessories", name: "Bibs & Napkins", slug: "bibs-napkins", imageUrl: "/demo/cap-towel.svg", sortOrder: 1 },
+    { parent: "accessories", name: "Footwear & Socks", slug: "footwear", imageUrl: "/demo/baby-blanket.svg", sortOrder: 2 },
+    { parent: "toys-gifts", name: "Musical & Light Toys", slug: "musical-light-toys", imageUrl: "/demo/toy-car.svg", sortOrder: 1 },
   ];
 
   const subMap = new Map<string, string>();
@@ -88,17 +95,26 @@ async function seed() {
     const doc = await Category.findOneAndUpdate(
       { slug: sub.slug },
       {
-        name: sub.name,
-        nameBn: sub.nameBn,
-        slug: sub.slug,
-        parentId: topMap.get(sub.parent),
-        sortOrder: sub.sortOrder,
-        isActive: true,
+        $set: {
+          name: sub.name,
+          nameBn: "",
+          slug: sub.slug,
+          parentId: topMap.get(sub.parent),
+          sortOrder: sub.sortOrder,
+          isActive: true,
+        },
+        $setOnInsert: { imageUrl: sub.imageUrl },
       },
       { upsert: true, new: true }
     );
     subMap.set(sub.slug, doc._id.toString());
   }
+
+  await SiteConfig.findOneAndUpdate(
+    { _id: "main" },
+    { $setOnInsert: { _id: "main", showOutOfStockProducts: true, media: DEFAULT_SITE_MEDIA } },
+    { upsert: true, new: true }
+  );
 
   await Coupon.findOneAndUpdate(
     { code: "WELCOME10" },
@@ -114,7 +130,6 @@ async function seed() {
   const sampleProducts = [
     {
       title: "Cap Tawal-(36'/36')",
-      titleBn: "সফট কটন বেবি ক্যাপ টাওয়েল (৩৬/৩৬ ইঞ্চি)",
       slug: "cap-tawal-36-36",
       brand: "Babyzee",
       categoryId: topMap.get("newborn-essentials"),
@@ -132,7 +147,6 @@ async function seed() {
     },
     {
       title: "2 Piece Combo Soft Fleece Baby Blanket",
-      titleBn: "২ পিস কম্বো সফট বেবি ব্লাংকেট",
       slug: "2-piece-combo-baby-blanket",
       brand: "Babyzee",
       categoryId: topMap.get("newborn-essentials"),
@@ -149,7 +163,6 @@ async function seed() {
     },
     {
       title: "Newborn 5-Piece Mosquito Net Bedding Set",
-      titleBn: "নিউবর্ন ৫ পিস মশারি ও বেডিং সেট",
       slug: "newborn-5pc-mosquito-net-bedding-set",
       brand: "Babyzee",
       categoryId: topMap.get("newborn-essentials"),
@@ -166,7 +179,6 @@ async function seed() {
     },
     {
       title: "[Tape] Comfy Soft Baby Diapers - Size M (54 Pcs)",
-      titleBn: "আইউইবি কমফি সফট বেবি ডায়াপার সাইজ এম (৫৪ পিস)",
       slug: "aiwibi-comfy-soft-diapers-m-54",
       brand: "Aiwibi",
       categoryId: topMap.get("newborn-essentials"),
@@ -183,7 +195,6 @@ async function seed() {
     },
     {
       title: "5 Set Stylish Cotton Baby Dress Combo",
-      titleBn: "৫ সেট স্টাইলিশ কটন বেবি ড্রেস",
       slug: "5-set-stylish-cotton-baby-dress",
       brand: "Babyzee",
       categoryId: topMap.get("boys-girls"),
@@ -200,7 +211,6 @@ async function seed() {
     },
     {
       title: "3D Transparent Gear Police Car with Light & Music",
-      titleBn: "থ্রিডি ট্রান্সপারেন্ট গিয়ার লাইট ও মিউজিক্যাল কার",
       slug: "3d-transparent-gear-police-car",
       brand: "PlayJoy",
       categoryId: topMap.get("toys-gifts"),
@@ -230,6 +240,9 @@ async function seed() {
         ...item,
         variants: variantsWithBarcodes,
       });
+    } else if (exists.titleBn) {
+      exists.titleBn = "";
+      await exists.save();
     }
   }
 

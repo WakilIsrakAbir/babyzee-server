@@ -20,7 +20,6 @@ export async function buildProductsWorkbook(
   sheet.columns = [
     { header: "Product ID", key: "productId", width: 25 },
     { header: "Product Name", key: "title", width: 32 },
-    { header: "Bangla Title", key: "titleBn", width: 30 },
     { header: "Slug", key: "slug", width: 26 },
     { header: "Product Link", key: "link", width: 40 },
     { header: "Main Image (.webp)", key: "mainImage", width: 46 },
@@ -48,7 +47,7 @@ export async function buildProductsWorkbook(
 
   const headerRow = sheet.getRow(1);
   headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A1C3D" } };
+  headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF059669" } };
   headerRow.alignment = { vertical: "middle" };
   headerRow.height = 24;
 
@@ -98,7 +97,6 @@ export async function buildProductsWorkbook(
       const row = sheet.addRow({
         productId: product._id.toString(),
         title: product.title,
-        titleBn: product.titleBn || "",
         slug: product.slug,
         link: { text: link, hyperlink: link },
         mainImage,

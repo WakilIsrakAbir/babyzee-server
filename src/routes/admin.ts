@@ -4,15 +4,30 @@ import { AuthedRequest, requireAdmin } from "../auth.js";
 import {
   AppError,
   deductVariantStock,
+  getDhakaHour,
+  getSiteConfig,
   nextBarcode,
   restoreVariantStock,
   roundMoney,
   slugify,
+  startOfDhakaDay,
+  toDhakaDateKey,
   withTransaction,
 } from "../db.js";
 import { buildProductsWorkbook, buildSalesWorkbook } from "../excel.js";
 import { destroyCloudinaryAsset, uploadBufferToWebp, uploadMiddleware } from "../media.js";
-import { Category, Coupon, Expense, HeroBanner, Product, Sale, Shift, User } from "../models.js";
+import {
+  Category,
+  Coupon,
+  DEFAULT_SITE_MEDIA,
+  Expense,
+  HeroBanner,
+  Product,
+  Sale,
+  Shift,
+  SiteConfig,
+  User,
+} from "../models.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
@@ -96,6 +111,58 @@ adminRouter.delete("/hero/:id", async (req, res, next) => {
   }
 });
 
+// ---------- Storefront Settings & Static Media ----------
+const settingsSchema = z.object({
+  showOutOfStockProducts: z.boolean().optional(),
+  media: z
+    .object({
+      headerLogoUrl: z.string().optional(),
+      winterDealsUrl: z.string().optional(),
+      babyBoySetUrl: z.string().optional(),
+      newbornComboUrl: z.string().optional(),
+      retailStoreUrl: z.string().optional(),
+      newArrivalsUrl: z.string().optional(),
+      letsPlayUrl: z.string().optional(),
+      seasonalLookbookUrl: z.string().optional(),
+    })
+    .optional(),
+});
+
+adminRouter.get("/settings", async (_req, res, next) => {
+  try {
+    const config = await getSiteConfig();
+    res.json({ ok: true, data: config });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch("/settings", async (req, res, next) => {
+  try {
+    const body = settingsSchema.parse(req.body);
+    const current = await getSiteConfig();
+    const nextMedia = {
+      ...DEFAULT_SITE_MEDIA,
+      ...current.media,
+      ...(body.media || {}),
+    };
+    const updated = await SiteConfig.findByIdAndUpdate(
+      "main",
+      {
+        $set: {
+          showOutOfStockProducts:
+            body.showOutOfStockProducts ?? current.showOutOfStockProducts,
+          media: nextMedia,
+        },
+      },
+      { upsert: true, new: true }
+    ).lean();
+    res.json({ ok: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---------- Categories ----------
 const categorySchema = z.object({
   name: z.string().min(1).max(80),
@@ -131,11 +198,16 @@ adminRouter.post("/categories", async (req, res, next) => {
 adminRouter.patch("/categories/:id", async (req, res, next) => {
   try {
     const body = categorySchema.partial().parse(req.body);
+    const existing = await Category.findById(req.params.id);
+    if (!existing) throw new AppError(404, "Category not found");
+    if (body.imagePublicId && existing.imagePublicId && body.imagePublicId !== existing.imagePublicId) {
+      await destroyCloudinaryAsset(existing.imagePublicId);
+    }
     const update = { ...body };
     if (body.name && !body.slug) update.slug = slugify(body.name);
-    const cat = await Category.findByIdAndUpdate(req.params.id, update, { new: true }).lean();
-    if (!cat) throw new AppError(404, "Category not found");
-    res.json({ ok: true, data: cat });
+    Object.assign(existing, update);
+    await existing.save();
+    res.json({ ok: true, data: existing });
   } catch (err) {
     next(err);
   }
@@ -201,18 +273,31 @@ adminRouter.get("/products", async (req, res, next) => {
   try {
     const q = String(req.query.q || "").trim();
     const categoryId = String(req.query.categoryId || "").trim();
+    const stockFilter = String(req.query.stock || "").trim();
     const filter: Record<string, unknown> = {};
     if (categoryId) {
       filter.$or = [{ categoryId }, { subCategoryId: categoryId }];
     }
     if (q) {
       const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-      filter.$or = [
+      const textOr = [
         { title: regex },
-        { titleBn: regex },
         { "variants.sku": regex },
         { "variants.barcode": regex },
       ];
+      if (filter.$or) {
+        filter.$and = [{ $or: filter.$or as Record<string, unknown>[] }, { $or: textOr }];
+        delete filter.$or;
+      } else {
+        filter.$or = textOr;
+      }
+    }
+    if (stockFilter === "out") {
+      filter.variants = { $not: { $elemMatch: { stock: { $gt: 0 } } } };
+    } else if (stockFilter === "in") {
+      filter.variants = { $elemMatch: { stock: { $gt: 0 } } };
+    } else if (stockFilter === "low") {
+      filter.variants = { $elemMatch: { stock: { $lte: 5 } } };
     }
 
     const products = await Product.find(filter)
@@ -756,7 +841,7 @@ adminRouter.post("/customers/:id/collect-due", async (req: AuthedRequest, res, n
 adminRouter.get("/analytics", async (_req, res, next) => {
   try {
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfToday = startOfDhakaDay(now);
     const thirtyDaysAgo = new Date(startOfToday.getTime() - 29 * 86400000);
 
     const [valuation, activeShift, sales30d, expenses30d, pendingCounts, totalDuesAgg] =
@@ -792,7 +877,7 @@ adminRouter.get("/analytics", async (_req, res, next) => {
       }
     >();
     for (let i = 0; i < 30; i++) {
-      const d = new Date(thirtyDaysAgo.getTime() + i * 86400000).toISOString().slice(0, 10);
+      const d = toDhakaDateKey(new Date(thirtyDaysAgo.getTime() + i * 86400000));
       dayMap.set(d, { date: d, revenue: 0, profit: 0, pos: 0, online: 0, whatsapp: 0 });
     }
 
@@ -818,7 +903,7 @@ adminRouter.get("/analytics", async (_req, res, next) => {
       // Exclude unconfirmed WhatsApp link clicks from recognized revenue until confirmed/completed
       const isRecognized = s.channel !== "whatsapp" || s.status !== "pending";
       const created = new Date(s.createdAt);
-      const dayKey = created.toISOString().slice(0, 10);
+      const dayKey = toDhakaDateKey(created);
       const dayRow = dayMap.get(dayKey);
 
       if (isRecognized) {
@@ -852,7 +937,7 @@ adminRouter.get("/analytics", async (_req, res, next) => {
         paymentTotals.cod = roundMoney(paymentTotals.cod + (s.payments?.cod || 0));
         paymentTotals.due = roundMoney(paymentTotals.due + (s.payments?.dueAmount || 0));
 
-        const hr = created.getHours();
+        const hr = getDhakaHour(created);
         hourlyBuckets[hr].sales = roundMoney(hourlyBuckets[hr].sales + rev);
         hourlyBuckets[hr].orders += 1;
 
