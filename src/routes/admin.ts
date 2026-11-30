@@ -838,18 +838,43 @@ adminRouter.post("/customers/:id/collect-due", async (req: AuthedRequest, res, n
   }
 });
 
-adminRouter.get("/analytics", async (_req, res, next) => {
+adminRouter.get("/analytics", async (req, res, next) => {
   try {
     const now = new Date();
     const startOfToday = startOfDhakaDay(now);
     const thirtyDaysAgo = new Date(startOfToday.getTime() - 29 * 86400000);
+
+    const rangeParam = String(req.query.range || "month");
+    const fromParam = String(req.query.from || "");
+    const toParam = String(req.query.to || "");
+
+    let rangeStart = startOfToday;
+    let rangeEnd = new Date(startOfToday.getTime() + 86400000 - 1);
+
+    if (rangeParam === "yesterday") {
+      rangeStart = new Date(startOfToday.getTime() - 86400000);
+      rangeEnd = new Date(startOfToday.getTime() - 1);
+    } else if (rangeParam === "week") {
+      rangeStart = new Date(startOfToday.getTime() - 6 * 86400000);
+    } else if (rangeParam === "month") {
+      const todayKey = toDhakaDateKey(now);
+      const monthStartStr = `${todayKey.slice(0, 7)}-01T00:00:00+06:00`;
+      rangeStart = new Date(monthStartStr);
+    } else if (rangeParam === "custom" && fromParam) {
+      rangeStart = new Date(`${fromParam}T00:00:00+06:00`);
+      rangeEnd = toParam
+        ? new Date(`${toParam}T23:59:59.999+06:00`)
+        : new Date(rangeStart.getTime() + 86400000 - 1);
+    }
+
+    const queryStart = rangeStart < thirtyDaysAgo ? rangeStart : thirtyDaysAgo;
 
     const [valuation, activeShift, sales30d, expenses30d, pendingCounts, totalDuesAgg] =
       await Promise.all([
         computeValuation(),
         Shift.findOne({ status: "open" }).lean(),
         Sale.find({
-          createdAt: { $gte: thirtyDaysAgo },
+          createdAt: { $gte: queryStart },
           status: { $nin: ["cancelled", "returned"] },
         })
           .select("channel status grandTotal deliveryFee payments profitSnapshot items createdAt")
@@ -881,6 +906,36 @@ adminRouter.get("/analytics", async (_req, res, next) => {
       dayMap.set(d, { date: d, revenue: 0, profit: 0, pos: 0, online: 0, whatsapp: 0 });
     }
 
+    const rangeDays = Math.max(
+      1,
+      Math.round((rangeEnd.getTime() - rangeStart.getTime() + 1) / 86400000)
+    );
+    const isHourly = rangeParam === "today" || rangeParam === "yesterday" || rangeDays <= 1;
+
+    const rangeHourlyMap = Array.from({ length: 24 }, (_, h) => ({
+      label: String(h).padStart(2, "0"),
+      revenue: 0,
+      cost: 0,
+      profit: 0,
+    }));
+
+    const rangeDailyMap = new Map<
+      string,
+      { label: string; revenue: number; cost: number; profit: number }
+    >();
+    if (!isHourly) {
+      const cappedDays = Math.min(rangeDays, 90);
+      for (let i = 0; i < cappedDays; i++) {
+        const key = toDhakaDateKey(new Date(rangeStart.getTime() + i * 86400000));
+        rangeDailyMap.set(key, { label: key.slice(5), revenue: 0, cost: 0, profit: 0 });
+      }
+    }
+
+    let rangeRevenue = 0;
+    let rangeCost = 0;
+    let rangeProfit = 0;
+    const rangePayments = { cash: 0, bkash: 0, nagad: 0, card: 0 };
+
     let todaySales = 0;
     let todayProfit = 0;
     let todayOrders = 0;
@@ -911,9 +966,35 @@ adminRouter.get("/analytics", async (_req, res, next) => {
         const prof = s.profitSnapshot?.grossProfit || 0;
         const cost = s.profitSnapshot?.totalCost || 0;
 
-        revenue30d = roundMoney(revenue30d + rev);
-        grossProfit30d = roundMoney(grossProfit30d + prof);
-        cogs30d = roundMoney(cogs30d + cost);
+        if (created >= thirtyDaysAgo) {
+          revenue30d = roundMoney(revenue30d + rev);
+          grossProfit30d = roundMoney(grossProfit30d + prof);
+          cogs30d = roundMoney(cogs30d + cost);
+        }
+
+        if (created >= rangeStart && created <= rangeEnd) {
+          rangeRevenue = roundMoney(rangeRevenue + rev);
+          rangeCost = roundMoney(rangeCost + cost);
+          rangeProfit = roundMoney(rangeProfit + prof);
+          rangePayments.cash = roundMoney(rangePayments.cash + (s.payments?.cash || 0));
+          rangePayments.bkash = roundMoney(rangePayments.bkash + (s.payments?.bkash || 0));
+          rangePayments.nagad = roundMoney(rangePayments.nagad + (s.payments?.nagad || 0));
+          rangePayments.card = roundMoney(rangePayments.card + (s.payments?.card || 0));
+
+          if (isHourly) {
+            const hr = getDhakaHour(created);
+            rangeHourlyMap[hr].revenue = roundMoney(rangeHourlyMap[hr].revenue + rev);
+            rangeHourlyMap[hr].cost = roundMoney(rangeHourlyMap[hr].cost + cost);
+            rangeHourlyMap[hr].profit = roundMoney(rangeHourlyMap[hr].profit + prof);
+          } else {
+            const rRow = rangeDailyMap.get(dayKey);
+            if (rRow) {
+              rRow.revenue = roundMoney(rRow.revenue + rev);
+              rRow.cost = roundMoney(rRow.cost + cost);
+              rRow.profit = roundMoney(rRow.profit + prof);
+            }
+          }
+        }
 
         if (created >= startOfToday) {
           todaySales = roundMoney(todaySales + rev);
@@ -930,25 +1011,31 @@ adminRouter.get("/analytics", async (_req, res, next) => {
           dayRow[s.channel] = roundMoney(dayRow[s.channel] + rev);
         }
 
-        paymentTotals.cash = roundMoney(paymentTotals.cash + (s.payments?.cash || 0));
-        paymentTotals.bkash = roundMoney(paymentTotals.bkash + (s.payments?.bkash || 0));
-        paymentTotals.nagad = roundMoney(paymentTotals.nagad + (s.payments?.nagad || 0));
-        paymentTotals.card = roundMoney(paymentTotals.card + (s.payments?.card || 0));
-        paymentTotals.cod = roundMoney(paymentTotals.cod + (s.payments?.cod || 0));
-        paymentTotals.due = roundMoney(paymentTotals.due + (s.payments?.dueAmount || 0));
+        if (created >= thirtyDaysAgo) {
+          paymentTotals.cash = roundMoney(paymentTotals.cash + (s.payments?.cash || 0));
+          paymentTotals.bkash = roundMoney(paymentTotals.bkash + (s.payments?.bkash || 0));
+          paymentTotals.nagad = roundMoney(paymentTotals.nagad + (s.payments?.nagad || 0));
+          paymentTotals.card = roundMoney(paymentTotals.card + (s.payments?.card || 0));
+          paymentTotals.cod = roundMoney(paymentTotals.cod + (s.payments?.cod || 0));
+          paymentTotals.due = roundMoney(paymentTotals.due + (s.payments?.dueAmount || 0));
 
-        const hr = getDhakaHour(created);
-        hourlyBuckets[hr].sales = roundMoney(hourlyBuckets[hr].sales + rev);
-        hourlyBuckets[hr].orders += 1;
+          const hr = getDhakaHour(created);
+          hourlyBuckets[hr].sales = roundMoney(hourlyBuckets[hr].sales + rev);
+          hourlyBuckets[hr].orders += 1;
 
-        for (const item of s.items) {
-          const p = productStats.get(item.sku) || { title: item.title, qty: 0, revenue: 0 };
-          p.qty += item.qty;
-          p.revenue = roundMoney(p.revenue + item.lineTotal);
-          productStats.set(item.sku, p);
+          for (const item of s.items) {
+            const p = productStats.get(item.sku) || { title: item.title, qty: 0, revenue: 0 };
+            p.qty += item.qty;
+            p.revenue = roundMoney(p.revenue + item.lineTotal);
+            productStats.set(item.sku, p);
+          }
         }
       }
     }
+
+    const totalCollectedRange = roundMoney(
+      rangePayments.cash + rangePayments.bkash + rangePayments.nagad + rangePayments.card
+    );
 
     const totalExpenses30d = roundMoney(expenses30d.reduce((acc, e) => acc + e.amount, 0));
     const netProfit30d = roundMoney(grossProfit30d - totalExpenses30d);
@@ -959,6 +1046,20 @@ adminRouter.get("/analytics", async (_req, res, next) => {
     res.json({
       ok: true,
       data: {
+        rangeReport: {
+          range: rangeParam,
+          from: toDhakaDateKey(rangeStart),
+          to: toDhakaDateKey(rangeEnd),
+          isHourly,
+          salesRevenue: rangeRevenue,
+          purchaseCost: rangeCost,
+          grossProfit: rangeProfit,
+          series: isHourly ? rangeHourlyMap : [...rangeDailyMap.values()],
+          payments: {
+            ...rangePayments,
+            totalCollected: totalCollectedRange,
+          },
+        },
         kpis: {
           todaySales,
           todayProfit,
