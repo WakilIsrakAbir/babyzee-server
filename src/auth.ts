@@ -92,6 +92,8 @@ const loginSchema = z.object({
 const profileUpdateSchema = z.object({
   name: z.string().min(2).max(80).optional(),
   phone: z.string().min(10).max(20).optional(),
+  email: z.string().email().optional(),
+  password: z.string().min(6).max(100).optional(),
   addresses: z
     .array(
       z.object({
@@ -239,6 +241,8 @@ authRouter.patch("/me", requireAuth, async (req: AuthedRequest, res, next) => {
     const update: Record<string, unknown> = {};
     if (body.name) update.name = body.name.trim();
     if (body.phone) update.phone = normalizeBdPhone(body.phone);
+    if (body.email) update.email = body.email.trim().toLowerCase();
+    if (body.password) update.passwordHash = await bcrypt.hash(body.password, 10);
     if (body.addresses) update.addresses = body.addresses;
 
     const user = await User.findByIdAndUpdate(req.user!.userId, update, { new: true })

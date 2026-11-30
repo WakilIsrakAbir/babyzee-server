@@ -1,4 +1,5 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { AuthedRequest, requireAdmin } from "../auth.js";
 import {
@@ -7,6 +8,7 @@ import {
   getDhakaHour,
   getSiteConfig,
   nextBarcode,
+  normalizeBdPhone,
   restoreVariantStock,
   roundMoney,
   slugify,
@@ -1098,6 +1100,125 @@ adminRouter.get("/analytics", async (req, res, next) => {
         lowStockItems: valuation.lowStockItems,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ==================== CUSTOMER & USER MANAGEMENT ====================
+adminRouter.get("/users", async (req, res, next) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const filter: Record<string, unknown> = {};
+    if (q) {
+      filter.$or = [
+        { name: { $regex: q, $options: "i" } },
+        { phone: { $regex: q, $options: "i" } },
+        { email: { $regex: q, $options: "i" } },
+      ];
+    }
+
+    const [users, salesAgg] = await Promise.all([
+      User.find(filter).select("-passwordHash").sort({ createdAt: -1 }).lean(),
+      Sale.aggregate([
+        { $match: { customerId: { $ne: null }, status: { $nin: ["cancelled", "returned"] } } },
+        {
+          $group: {
+            _id: "$customerId",
+            orderCount: { $sum: 1 },
+            totalSpent: { $sum: "$grandTotal" },
+          },
+        },
+      ]),
+    ]);
+
+    const statsMap = new Map<string, { orderCount: number; totalSpent: number }>();
+    for (const s of salesAgg) {
+      if (s._id) {
+        statsMap.set(s._id.toString(), {
+          orderCount: Number(s.orderCount || 0),
+          totalSpent: roundMoney(Number(s.totalSpent || 0)),
+        });
+      }
+    }
+
+    const data = users.map((u) => {
+      const st = statsMap.get(u._id.toString()) || { orderCount: 0, totalSpent: 0 };
+      return {
+        ...u,
+        orderCount: st.orderCount,
+        totalSpent: st.totalSpent,
+      };
+    });
+
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.get("/users/:id/history", async (req, res, next) => {
+  try {
+    const targetUser = await User.findById(req.params.id).select("-passwordHash").lean();
+    if (!targetUser) throw new AppError(404, "User not found");
+
+    const orConds: Record<string, unknown>[] = [{ customerId: targetUser._id }];
+    if (targetUser.phone) {
+      orConds.push({ "customerSnapshot.phone": targetUser.phone });
+    }
+
+    const sales = await Sale.find({ $or: orConds })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
+
+    res.json({ ok: true, data: { user: targetUser, sales } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post("/users", async (req, res, next) => {
+  try {
+    const schema = z.object({
+      name: z.string().min(2).max(80),
+      phone: z.string().min(10).max(20).optional().or(z.literal("")),
+      email: z.string().email().optional().or(z.literal("")),
+      password: z.string().min(6).max(100),
+      role: z.enum(["customer", "admin"]).default("customer"),
+    });
+    const body = schema.parse(req.body);
+    const normalizedPhone = body.phone ? normalizeBdPhone(body.phone) : undefined;
+    const cleanEmail = body.email ? body.email.trim().toLowerCase() : undefined;
+    if (!normalizedPhone && !cleanEmail) {
+      throw new AppError(400, "Provide at least a phone number or email");
+    }
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    const created = await User.create({
+      name: body.name.trim(),
+      phone: normalizedPhone,
+      email: cleanEmail,
+      passwordHash,
+      role: body.role,
+    });
+
+    const userObj = created.toObject();
+    delete (userObj as { passwordHash?: string }).passwordHash;
+    res.status(201).json({ ok: true, data: userObj });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.delete("/users/:id", async (req: AuthedRequest, res, next) => {
+  try {
+    if (req.user?.userId === req.params.id) {
+      throw new AppError(400, "You cannot delete your own admin account");
+    }
+    const deleted = await User.findByIdAndDelete(req.params.id).lean();
+    if (!deleted) throw new AppError(404, "User not found");
+    res.json({ ok: true, data: { deletedId: req.params.id } });
   } catch (err) {
     next(err);
   }
