@@ -284,7 +284,7 @@ ordersRouter.post("/whatsapp-intent", optionalAuth, async (req: AuthedRequest, r
 
 ordersRouter.get("/my", requireAuth, async (req: AuthedRequest, res, next) => {
   try {
-    const orders = await Sale.find({ customerId: req.user!.userId })
+    const orders = await Sale.find({ customerId: req.user!.userId, channel: "online" })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
