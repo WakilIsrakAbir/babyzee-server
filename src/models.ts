@@ -221,6 +221,16 @@ export interface IHeldCart {
   createdAt: Date;
 }
 
+export interface IHeroBanner {
+  _id: Types.ObjectId;
+  title: string;
+  imageUrl: string;
+  publicId?: string;
+  linkUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 const CounterSchema = new Schema<{ _id: string; seq: number }>(
   { _id: { type: String, required: true }, seq: { type: Number, default: 0 } },
   { versionKey: false }
@@ -461,6 +471,18 @@ const HeldCartSchema = new Schema<IHeldCart>(
 // Auto-expire suspended POS bills after 7 days to protect Atlas M0 512 MB cap
 HeldCartSchema.index({ createdAt: 1 }, { expireAfterSeconds: 604800 });
 
+const HeroBannerSchema = new Schema<IHeroBanner>(
+  {
+    title: { type: String, required: true, trim: true },
+    imageUrl: { type: String, required: true, trim: true },
+    publicId: { type: String, default: "" },
+    linkUrl: { type: String, default: "/shop" },
+    sortOrder: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true, versionKey: false }
+);
+
 export const Counter =
   (mongoose.models.Counter as mongoose.Model<{ _id: string; seq: number }>) ||
   mongoose.model<{ _id: string; seq: number }>("Counter", CounterSchema);
@@ -485,3 +507,6 @@ export const Coupon =
 export const HeldCart =
   (mongoose.models.HeldCart as mongoose.Model<IHeldCart>) ||
   mongoose.model<IHeldCart>("HeldCart", HeldCartSchema);
+export const HeroBanner =
+  (mongoose.models.HeroBanner as mongoose.Model<IHeroBanner>) ||
+  mongoose.model<IHeroBanner>("HeroBanner", HeroBannerSchema);

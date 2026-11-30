@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Category, Coupon, Product } from "../models.js";
+import { Category, Coupon, HeroBanner, Product } from "../models.js";
 import { AppError, calculateDiscount } from "../db.js";
 
 export const catalogRouter = Router();
@@ -18,7 +18,8 @@ catalogRouter.get("/categories", async (_req, res, next) => {
 
 catalogRouter.get("/home", async (_req, res, next) => {
   try {
-    const [categories, deals, featured, totalCount] = await Promise.all([
+    const [heroBanners, categories, deals, featured, latest, totalCount] = await Promise.all([
+      HeroBanner.find({ isActive: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
       Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
       Product.find({ isActive: true, isDeal: true })
         .sort({ updatedAt: -1 })
@@ -27,7 +28,12 @@ catalogRouter.get("/home", async (_req, res, next) => {
         .lean(),
       Product.find({ isActive: true })
         .sort({ isFeatured: -1, createdAt: -1 })
-        .limit(16)
+        .limit(24)
+        .select("title titleBn slug brand categoryId subCategoryId images variants isDeal isFeatured")
+        .lean(),
+      Product.find({ isActive: true })
+        .sort({ createdAt: -1 })
+        .limit(12)
         .select("title titleBn slug brand categoryId subCategoryId images variants isDeal isFeatured")
         .lean(),
       Product.countDocuments({ isActive: true }),
@@ -36,9 +42,11 @@ catalogRouter.get("/home", async (_req, res, next) => {
     res.json({
       ok: true,
       data: {
+        heroBanners,
         categories,
         deals,
         featured,
+        latest,
         totalCount,
         whatsappNumber: process.env.WHATSAPP_NUMBER || "8801719618153",
       },

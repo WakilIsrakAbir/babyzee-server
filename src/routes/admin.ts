@@ -12,7 +12,7 @@ import {
 } from "../db.js";
 import { buildProductsWorkbook, buildSalesWorkbook } from "../excel.js";
 import { destroyCloudinaryAsset, uploadBufferToWebp, uploadMiddleware } from "../media.js";
-import { Category, Coupon, Expense, Product, Sale, Shift, User } from "../models.js";
+import { Category, Coupon, Expense, HeroBanner, Product, Sale, Shift, User } from "../models.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
@@ -33,6 +33,63 @@ adminRouter.delete("/upload", async (req, res, next) => {
   try {
     const { publicId } = z.object({ publicId: z.string().min(1) }).parse(req.body);
     await destroyCloudinaryAsset(publicId);
+    res.json({ ok: true, data: { deleted: true } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------- Hero Banners (Admin Editable) ----------
+const heroSchema = z.object({
+  title: z.string().min(1).max(120),
+  imageUrl: z.string().min(1),
+  publicId: z.string().optional(),
+  linkUrl: z.string().default("/shop"),
+  sortOrder: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+
+adminRouter.get("/hero", async (_req, res, next) => {
+  try {
+    const banners = await HeroBanner.find().sort({ sortOrder: 1, createdAt: 1 }).lean();
+    res.json({ ok: true, data: banners });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post("/hero", async (req, res, next) => {
+  try {
+    const body = heroSchema.parse(req.body);
+    const banner = await HeroBanner.create(body);
+    res.status(201).json({ ok: true, data: banner });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch("/hero/:id", async (req, res, next) => {
+  try {
+    const body = heroSchema.partial().parse(req.body);
+    const existing = await HeroBanner.findById(req.params.id);
+    if (!existing) throw new AppError(404, "Hero banner not found");
+    if (body.publicId && existing.publicId && body.publicId !== existing.publicId) {
+      await destroyCloudinaryAsset(existing.publicId);
+    }
+    Object.assign(existing, body);
+    await existing.save();
+    res.json({ ok: true, data: existing });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.delete("/hero/:id", async (req, res, next) => {
+  try {
+    const banner = await HeroBanner.findById(req.params.id);
+    if (!banner) throw new AppError(404, "Hero banner not found");
+    if (banner.publicId) await destroyCloudinaryAsset(banner.publicId);
+    await banner.deleteOne();
     res.json({ ok: true, data: { deleted: true } });
   } catch (err) {
     next(err);
@@ -742,6 +799,9 @@ adminRouter.get("/analytics", async (_req, res, next) => {
     let todaySales = 0;
     let todayProfit = 0;
     let todayOrders = 0;
+    let todayPos = 0;
+    let todayOnline = 0;
+    let todayWhatsapp = 0;
     let revenue30d = 0;
     let grossProfit30d = 0;
     let cogs30d = 0;
@@ -774,6 +834,9 @@ adminRouter.get("/analytics", async (_req, res, next) => {
           todaySales = roundMoney(todaySales + rev);
           todayProfit = roundMoney(todayProfit + prof);
           todayOrders += 1;
+          if (s.channel === "pos") todayPos = roundMoney(todayPos + rev);
+          else if (s.channel === "online") todayOnline = roundMoney(todayOnline + rev);
+          else if (s.channel === "whatsapp") todayWhatsapp = roundMoney(todayWhatsapp + rev);
         }
 
         if (dayRow) {
@@ -815,6 +878,9 @@ adminRouter.get("/analytics", async (_req, res, next) => {
           todaySales,
           todayProfit,
           todayOrders,
+          todayPos,
+          todayOnline,
+          todayWhatsapp,
           revenue30d,
           cogs30d,
           grossProfit30d,

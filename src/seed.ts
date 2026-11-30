@@ -7,7 +7,7 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 import bcrypt from "bcryptjs";
 import { connectDb, nextBarcode } from "./db.js";
-import { Category, Coupon, Product, User } from "./models.js";
+import { Category, Coupon, HeroBanner, Product, User } from "./models.js";
 
 async function seed() {
   await connectDb();
@@ -71,11 +71,15 @@ async function seed() {
     { parent: "newborn-essentials", name: "Mosquito Net", nameBn: "মশারি সেট", slug: "mosquito-net", sortOrder: 5 },
     { parent: "newborn-essentials", name: "Blanket & Quilts", nameBn: "কম্বল ও কাঁথা", slug: "blanket-quilts", sortOrder: 6 },
     { parent: "newborn-essentials", name: "Disposable Baby Diaper", nameBn: "বেবি ডায়াপার", slug: "disposable-baby-diaper", sortOrder: 7 },
-    { parent: "newborn-essentials", name: "Feeder", nameBn: "ফিডার ও বোতল", slug: "feeder", sortOrder: 8 },
-    { parent: "boys-girls", name: "Baby Dress Set", nameBn: "বেবি ড্রেস সেট", slug: "baby-dress-set", sortOrder: 1 },
-    { parent: "boys-girls", name: "Winter Wear", nameBn: "শীতের পোশাক", slug: "winter-wear", sortOrder: 2 },
+    { parent: "newborn-essentials", name: "Bath & Skin Care", nameBn: "বাথ ও স্কিন কেয়ার", slug: "bath-skin-care", sortOrder: 8 },
+    { parent: "newborn-essentials", name: "Feeder", nameBn: "ফিডার ও বোতল", slug: "feeder", sortOrder: 9 },
+    { parent: "boys-girls", name: "Shop Boys", nameBn: "বয়েজ কালেকশন", slug: "shop-boys", sortOrder: 1 },
+    { parent: "boys-girls", name: "Shop Girls", nameBn: "গার্লস কালেকশন", slug: "shop-girls", sortOrder: 2 },
+    { parent: "boys-girls", name: "Baby Dress Set", nameBn: "বেবি ড্রেস সেট", slug: "baby-dress-set", sortOrder: 3 },
+    { parent: "boys-girls", name: "Winter Wear", nameBn: "শীতের পোশাক", slug: "winter-wear", sortOrder: 4 },
     { parent: "moms", name: "Maternity & Nursing", nameBn: "মেটার্নিটি", slug: "maternity-nursing", sortOrder: 1 },
     { parent: "accessories", name: "Bibs & Napkins", nameBn: "বিবস ও ন্যাপকিন", slug: "bibs-napkins", sortOrder: 1 },
+    { parent: "accessories", name: "Footwear & Socks", nameBn: "জুতা ও মোজা", slug: "footwear", sortOrder: 2 },
     { parent: "toys-gifts", name: "Musical & Light Toys", nameBn: "মিউজিক্যাল খেলনা", slug: "musical-light-toys", sortOrder: 1 },
   ];
 
@@ -227,6 +231,33 @@ async function seed() {
         variants: variantsWithBarcodes,
       });
     }
+  }
+
+  const heroCount = await HeroBanner.countDocuments();
+  if (heroCount === 0) {
+    await HeroBanner.insertMany([
+      {
+        title: "Authentic & Soft Baby Care (Newborn to 5 Years)",
+        imageUrl: "/hero/hero-banner.jpg.webp",
+        linkUrl: "/shop",
+        sortOrder: 1,
+        isActive: true,
+      },
+      {
+        title: "Winter Warmth Combo Set — Starts at ৳999",
+        imageUrl: "/hero/2nd-banner.jpg.webp",
+        linkUrl: "/shop?deal=true",
+        sortOrder: 2,
+        isActive: true,
+      },
+      {
+        title: "Why Everyone Loves Babyzee BD",
+        imageUrl: "/hero/3rd-banner.jpg.webp",
+        linkUrl: "/category/newborn-essentials",
+        sortOrder: 3,
+        isActive: true,
+      },
+    ]);
   }
 
   console.log("Babyzee DB seed complete.");
