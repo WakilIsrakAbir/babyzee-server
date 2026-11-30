@@ -253,7 +253,7 @@ export const DEFAULT_SITE_MEDIA: ISiteMedia = {
   winterDealsUrl: "https://babyzeebd.com/wp-content/uploads/2022/05/iStock-1072547000.jpg",
   babyBoySetUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Baby-Complete-Set.jpg",
   newbornComboUrl: "https://babyzeebd.com/wp-content/uploads/2025/10/Newborn-840x1050.webp",
-  retailStoreUrl: "https://babyzeebd.com/wp-content/uploads/2022/05/pexels-pixabay-63637.webp",
+  retailStoreUrl: "https://babyzeebd.com/wp-content/uploads/2022/05/pexels-karolina-grabowska-4964494.webp",
   newArrivalsUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/New-Products.jpg",
   letsPlayUrl: "https://babyzeebd.com/wp-content/uploads/2025/11/Lets-Play.jpg",
   seasonalLookbookUrl: "https://babyzeebd.com/wp-content/uploads/2022/05/pexels-cottonbro-8141984.jpg",
