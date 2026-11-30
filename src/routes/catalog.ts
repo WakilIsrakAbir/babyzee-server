@@ -16,10 +16,37 @@ catalogRouter.get("/site-config", async (_req, res, next) => {
 
 catalogRouter.get("/categories", async (_req, res, next) => {
   try {
-    const categories = await Category.find({ isActive: true })
-      .sort({ sortOrder: 1, name: 1 })
-      .lean();
-    res.json({ ok: true, data: categories });
+    const siteConfig = await getSiteConfig();
+    const stockGuard: Record<string, unknown> = siteConfig.showOutOfStockProducts
+      ? {}
+      : { variants: { $elemMatch: { stock: { $gt: 0 } } } };
+
+    const [categories, catCounts, subCounts] = await Promise.all([
+      Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Product.aggregate([
+        { $match: { isActive: true, ...stockGuard } },
+        { $group: { _id: "$categoryId", count: { $sum: 1 } } },
+      ]),
+      Product.aggregate([
+        { $match: { isActive: true, subCategoryId: { $ne: null }, ...stockGuard } },
+        { $group: { _id: "$subCategoryId", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const countMap = new Map<string, number>();
+    for (const row of [...catCounts, ...subCounts]) {
+      if (row._id) {
+        const key = row._id.toString();
+        countMap.set(key, (countMap.get(key) || 0) + Number(row.count || 0));
+      }
+    }
+
+    const enriched = categories.map((c) => ({
+      ...c,
+      productCount: countMap.get(c._id.toString()) || 0,
+    }));
+
+    res.json({ ok: true, data: enriched });
   } catch (err) {
     next(err);
   }
