@@ -1,0 +1,64 @@
+import express, { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import morgan from "morgan";
+import { ZodError } from "zod";
+import { authRouter } from "./auth.js";
+import { AppError } from "./db.js";
+import { catalogRouter } from "./routes/catalog.js";
+import { ordersRouter } from "./routes/orders.js";
+import { posRouter } from "./routes/pos.js";
+import { adminRouter } from "./routes/admin.js";
+
+export function createApp() {
+  const app = express();
+  const allowedOrigin = process.env.CLIENT_URL || "http://localhost:3000";
+
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.use(
+    cors({
+      origin: allowedOrigin.split(",").map((s) => s.trim()),
+      credentials: true,
+    })
+  );
+  app.use(cookieParser());
+  app.use(express.json({ limit: "2mb" }));
+  if (process.env.NODE_ENV !== "test") {
+    app.use(morgan("dev"));
+  }
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ ok: true, service: "babyzee-api", timestamp: new Date().toISOString() });
+  });
+
+  app.use("/api/auth", authRouter);
+  app.use("/api/catalog", catalogRouter);
+  app.use("/api/orders", ordersRouter);
+  app.use("/api/pos", posRouter);
+  app.use("/api/admin", adminRouter);
+
+  app.use((_req, _res, next) => {
+    next(new AppError(404, "API route not found"));
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({ ok: false, error: err.message });
+    }
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        ok: false,
+        error: err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+      });
+    }
+    const e = err as { code?: number; message?: string };
+    if (e?.code === 11000) {
+      return res.status(409).json({ ok: false, error: "Duplicate SKU, barcode, email, phone, or slug" });
+    }
+    console.error("[API Error]", err);
+    res.status(500).json({ ok: false, error: e?.message || "Internal server error" });
+  });
+
+  return app;
+}
