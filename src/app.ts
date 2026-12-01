@@ -21,7 +21,11 @@ export function createApp() {
     .map((s) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  const helmetFn =
+    ((helmet as unknown as { default?: unknown }).default ?? helmet) as (
+      opts?: Record<string, unknown>
+    ) => express.RequestHandler;
+  app.use(helmetFn({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
       origin: (origin, callback) => {
