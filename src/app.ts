@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import { ZodError } from "zod";
 import { authRouter } from "./auth.js";
-import { AppError } from "./db.js";
+import { AppError, connectDb } from "./db.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { ordersRouter } from "./routes/orders.js";
 import { posRouter } from "./routes/pos.js";
@@ -49,8 +49,23 @@ export function createApp() {
     res.json({ ok: true, service: "babyzee-api", health: "/api/health" });
   });
 
+  app.get("/favicon.ico", (_req, res) => {
+    res.status(204).end();
+  });
+
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, service: "babyzee-api", timestamp: new Date().toISOString() });
+  });
+
+  // Ensure MongoDB is connected for all data routes (serverless cold-start safe)
+  app.use("/api", async (_req, _res, next) => {
+    if (!process.env.MONGODB_URI) return next();
+    try {
+      await connectDb();
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.use("/api/auth", authRouter);
@@ -83,3 +98,6 @@ export function createApp() {
 
   return app;
 }
+
+const defaultApp = createApp();
+export default defaultApp;

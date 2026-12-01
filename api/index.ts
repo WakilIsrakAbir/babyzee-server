@@ -1,10 +1,3 @@
-import type { Request, Response } from "express";
-import { createApp } from "../src/app.js";
-import { connectDb } from "../src/db.js";
+import app from "../src/app.js";
 
-const app = createApp();
-
-export default async function handler(req: Request, res: Response) {
-  await connectDb();
-  return app(req, res);
-}
+export default app;
