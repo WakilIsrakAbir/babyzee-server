@@ -46,6 +46,7 @@ catalogRouter.get("/categories", async (_req, res, next) => {
       productCount: countMap.get(c._id.toString()) || 0,
     }));
 
+    res.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     res.json({ ok: true, data: enriched });
   } catch (err) {
     next(err);
@@ -319,6 +320,7 @@ catalogRouter.get("/products", async (req, res, next) => {
       )
     );
 
+    res.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     res.json({
       ok: true,
       data: finalItems,
