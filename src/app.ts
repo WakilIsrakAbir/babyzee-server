@@ -13,12 +13,25 @@ import { adminRouter } from "./routes/admin.js";
 
 export function createApp() {
   const app = express();
-  const allowedOrigin = process.env.CLIENT_URL || "http://localhost:3000";
+  app.set("trust proxy", 1);
+
+  const rawOrigins = process.env.CLIENT_URL || "http://localhost:3000";
+  const allowedOrigins = rawOrigins
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
-      origin: allowedOrigin.split(",").map((s) => s.trim()),
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const clean = origin.replace(/\/+$/, "");
+        if (allowedOrigins.includes(clean) || clean.endsWith(".vercel.app")) {
+          return callback(null, true);
+        }
+        return callback(new Error("CORS origin not allowed"));
+      },
       credentials: true,
     })
   );
@@ -27,6 +40,10 @@ export function createApp() {
   if (process.env.NODE_ENV !== "test") {
     app.use(morgan("dev"));
   }
+
+  app.get("/", (_req, res) => {
+    res.json({ ok: true, service: "babyzee-api", health: "/api/health" });
+  });
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, service: "babyzee-api", timestamp: new Date().toISOString() });

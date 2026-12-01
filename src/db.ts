@@ -1,19 +1,27 @@
 import mongoose, { ClientSession } from "mongoose";
 import { Counter, DEFAULT_SITE_MEDIA, ISiteConfig, Product, SiteConfig } from "./models.js";
 
+let connectPromise: Promise<typeof mongoose> | null = null;
+
 export async function connectDb(uri?: string) {
   const mongoUri = uri || process.env.MONGODB_URI;
   if (!mongoUri) {
     throw new Error("MONGODB_URI environment variable is missing.");
   }
   if (mongoose.connection.readyState === 1) return;
-
-  // Tuned for MongoDB Atlas M0 Free Tier (100 connection limit)
-  await mongoose.connect(mongoUri, {
-    maxPoolSize: 10,
-    minPoolSize: 2,
-    serverSelectionTimeoutMS: 5000,
-  });
+  if (!connectPromise) {
+    // Tuned for MongoDB Atlas M0 Free Tier (100 connection limit) & Vercel serverless reuse
+    connectPromise = mongoose
+      .connect(mongoUri, {
+        maxPoolSize: 10,
+        minPoolSize: 2,
+        serverSelectionTimeoutMS: 5000,
+      })
+      .finally(() => {
+        connectPromise = null;
+      });
+  }
+  await connectPromise;
 }
 
 export class AppError extends Error {
